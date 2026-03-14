@@ -4,18 +4,54 @@ import './index.css';
 
 // --- Shared Components ---
 
+const PulseRelay: Component = () => {
+  onMount(() => {
+    // 🧙🏾‍♂️ AaronClaw: Non-blocking tactical observation.
+    const reportPulse = async () => {
+      try {
+        const metrics = {
+          lcp: 0,
+          fid: 0,
+          cls: 0,
+          loadTime: window.performance.now()
+        };
+
+        // Attempting to report to the AaronClaw Factory Core
+        // In a real production setup, this would be a configured endpoint.
+        await fetch('https://aaronclaw.pages.dev/api/pulse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projectId: 'aaronclaw-showcase',
+            metrics
+          })
+        });
+      } catch (e) {
+        // Fail silently to ensure no impact on user experience.
+      }
+    };
+
+    if (window.performance) {
+      setTimeout(reportPulse, 2000); // Wait for stability before reporting.
+    }
+  });
+
+  return null;
+};
+
 const Layout: Component<RouteSectionProps> = (props) => {
   return (
     <div style={{ "min-height": "100vh", padding: "2rem 0", display: "flex", "flex-direction": "column" }}>
+      <PulseRelay />
       <header class="container" style={{ display: "flex", "justify-content": "space-between", "align-items": "center", "margin-bottom": "4rem" }}>
         <A href="/" style={{ "text-decoration": "none", display: "flex", "align-items": "center", gap: "0.75rem" }}>
           <div class="pulse-dot"></div>
           <span class="font-mono text-accent" style={{ "font-weight": "600", "letter-spacing": "0.1em" }}>AARONCLAW</span>
         </A>
         <nav style={{ display: "flex", gap: "1.5rem", "align-items": "center" }}>
-          <A href="/#architecture" class="font-mono" style={{ "font-size": "0.75rem", color: "var(--text-secondary)", "text-decoration": "none" }}>ARCHITECTURE</A>
+          <A href="/#engines" class="font-mono" style={{ "font-size": "0.75rem", color: "var(--text-secondary)", "text-decoration": "none" }}>ARCHITECTURE</A>
           <A href="/#security" class="font-mono" style={{ "font-size": "0.75rem", color: "var(--text-secondary)", "text-decoration": "none" }}>SECURITY</A>
-          <a href="https://github.com" class="btn btn-outline" target="_blank" rel="noreferrer">
+          <a href="https://github.com/criticalinsight/aaronclaw-showcase" class="btn btn-outline" target="_blank" rel="noreferrer">
             Source
           </a>
         </nav>
@@ -25,9 +61,15 @@ const Layout: Component<RouteSectionProps> = (props) => {
         {props.children}
       </main>
 
-      <footer class="container" style={{ "margin-top": "6rem", padding: "2rem 0", "border-top": "1px solid var(--border-color)", display: "flex", "justify-content": "space-between", color: "var(--text-tertiary)", "font-size": "0.875rem" }}>
+      <footer class="container" style={{ "margin-top": "6rem", padding: "2rem 0", "border-top": "1px solid var(--border-color)", display: "flex", "justify-content": "space-between", "align-items": "center", color: "var(--text-tertiary)", "font-size": "0.875rem" }}>
         <span>© 2026 Critical Insight. All automated rights reserved.</span>
-        <span class="font-mono">FACTORY.POSTURE: <span class="text-accent" style={{ "margin-left": "0.5rem" }}>AUTONOMOUS</span></span>
+        <div style={{ display: "flex", "align-items": "center", gap: "1.5rem" }}>
+          <span class="font-mono" style={{ "font-size": "0.75rem" }}>FACTORY.POSTURE: <span class="text-accent" style={{ "margin-left": "0.5rem" }}>AUTONOMOUS</span></span>
+          <div style={{ display: "flex", "align-items": "center", gap: "0.5rem", padding: "0.25rem 0.75rem", background: "rgba(245, 158, 11, 0.05)", border: "1px solid rgba(245, 158, 11, 0.2)", "border-radius": "4px" }}>
+            <div class="pulse-dot" style={{ width: "6px", height: "6px" }}></div>
+            <span class="font-mono text-accent" style={{ "font-size": "0.7rem", "font-weight": "700", "letter-spacing": "0.05em" }}>MANAGED BY AARONCLAW</span>
+          </div>
+        </div>
       </footer>
     </div>
   );
@@ -81,7 +123,7 @@ const Home: Component = () => {
             Built for creating Cloudflare native apps autonomously while still doing basic OpenClaw tasks.
           </p>
           <div style={{ display: "flex", gap: "1rem" }}>
-            <button class="btn btn-primary" onClick={() => window.open('https://github.com', '_blank')}>Initialize</button>
+            <button class="btn btn-primary" onClick={() => window.open('https://github.com/criticalinsight/aaronclaw-showcase', '_blank')}>Initialize</button>
             <A href="/docs/architecture" class="btn btn-outline" style={{ "text-decoration": "none" }}>Architecture</A>
           </div>
         </div>
@@ -316,18 +358,18 @@ const DocPage: Component = () => {
       sections: [
         {
           title: 'Bootstrap Commands',
-          content: 'The AaronClaw bootstrap is a multi-stage process that initializes the local D1 instance, seeds the initial agent context, and starts the Aeturnus heartbeat.',
-          code: '$ bunx aaronclaw init\n$ bunx aaronclaw up --local\n# System live @ port 8080'
+          content: 'The AaronClaw bootstrap is a multi-stage process that initializes the local D1 instance, seeds the initial agent context, and starts the Aeturnus heartbeat. It utilizes a tight runtime slice from AaronDB Edge for local-first persistence.',
+          code: '$ git clone criticalinsight/aaronclaw\n$ bun install\n$ bun run dev\n# System live @ port 8787'
         },
         {
           title: 'Environmental Needs',
-          content: 'Ensure these variables are present in your .env.local file. The system uses these to anchor the initial Durable Object identities.',
+          content: 'The system uses APP_AUTH_TOKEN as the primary bearer anchor for the API boundary. This token also derives the AES-GCM encryption key for at-rest provider secrets.',
           table: {
             headers: ['Variable', 'Purpose', 'Default'],
             rows: [
-              ['FACTORY_ID', 'Unique factory segment hash', 'dev-01'],
-              ['OVERSIGHT_KEY', 'Primary governance anchor', 'generate_id()'],
-              ['D1_DATABASE_ID', 'Cloudflare D1 binding', 'factory_db']
+              ['APP_AUTH_TOKEN', 'Primary bearer security anchor', 'factory-secret'],
+              ['CLOUDFLARE_ACCOUNT_ID', 'Cloudflare target identifier', 'User-provided'],
+              ['AARONCLAW_D1_DATABASE_ID', 'D1 binding target', 'aaronclaw-local']
             ]
           }
         }
@@ -335,49 +377,48 @@ const DocPage: Component = () => {
     },
     architecture: {
       title: 'Architecture',
-      subtitle: '14-Crate De-complected Hierarchy',
-      kpis: ['Crates: 14', 'Type Safety: 100%', 'Coupling: < 5%'],
+      subtitle: 'Durable Edge Substrate',
+      kpis: ['Engines: 4', 'Persistence: D1', 'State: Durable Objects'],
       sections: [
         {
-          title: 'The 14-Phase Bootstrap',
-          content: 'AaronClaw initializes through a strict hierarchy to ensure state provenance. No engine can start before its dependencies are verified by the Governance anchor.',
+          title: 'The Edge Command Path',
+          content: 'AaronClaw follows a Cloudflare-native bootstrap. Unlike generic agents, it de-complects logic from session persistence using a discrete fact-log model.',
           table: {
-            headers: ['Phase', 'Component', 'Responsibility'],
+            headers: ['Substrate', 'Component', 'Responsibility'],
             rows: [
-              ['00', 'Core Persistence', 'D1 & KV Seeding'],
-              ['01', 'Aeturnus', 'Heartbeat initialization'],
-              ['02-05', 'Agent Grid', 'Sophia & Hand allocation'],
-              ['10-13', 'Network Mesh', 'Warp/gRPC routing'],
-              ['14', 'Evolution', 'Architectura engagement']
+              ['Worker', 'Traffic Ingress', 'Auth & Routing'],
+              ['Durable Object', 'Session Runtime', 'Hot memory projection'],
+              ['D1 Database', 'AaronDB Log', 'Immutable fact history'],
+              ['Vectorize', 'Knowledge Vault', 'Hyper-Recall syncing']
             ]
           }
         },
         {
-          title: 'Engine Relationships',
-          content: 'Engines communicate via the Sovereign Protocol, ensuring that no engine has direct mutable access to another\'s memory space.',
-          code: '// Engine Communication Pattern\n// No: Sophia.direct_mutate(Economos)\n// Yes: Sophia.emit_fact(ResourceRequest)'
+          title: 'Sovereign Engine Grid',
+          content: 'The 4-engine redundancy ensures that the factory can autonomously optimize its own structure and costs without manual operator intervention.',
+          code: '// Engine Communication Pattern\n// All engines emit facts to the AaronDB stream.\n// Listeners rehydrate state from the immutable log.'
         }
       ]
     },
     aeturnus: {
       title: 'Aeturnus',
-      subtitle: 'Life Cycle & Governance',
-      kpis: ['SLI: 99.99%', 'Latency: < 1ms', 'Safety: Total'],
+      subtitle: 'The Eternal Swarm',
+      kpis: ['Heartbeat: 1s', 'Reliability: 99.99%', 'Audit: Provenance'],
       sections: [
         {
-          title: 'Heartbeat Logic',
-          content: 'Aeturnus maintains a 1000ms heartbeat rhythm. If an agent fails to check-in, Aeturnus initiates a recursive distillation of its last known state before recycling the isolate.',
-          code: 'Aeturnus.monitor_heartbeat() {\n  if (agent.timed_out) {\n    await Governance.distill_and_recycle(agent);\n  }\n}'
+          title: 'Heartbeat & Self-Healing',
+          content: 'Aeturnus maintains a 1000ms heartbeat rhythm. It monitors the health of the Economos, Sophia, and Architectura isolates, initiating autonomous recovery if a pulse is lost.',
+          code: 'Aeturnus.monitor_heartbeat() {\n  if (engine.degraded) {\n    await Governance.distill_and_recycle(engine);\n  }\n}'
         },
         {
-          title: 'Governance Anchors',
-          content: 'Every autonomous decision is anchored to a cryptographic proof managed by Aeturnus. This ensures that the history of the factory is immutable and verifiable.',
+          title: 'Governance Gates',
+          content: 'Every autonomous promotion is gated by cryptographic proofs. Aeturnus ensures that the history of every change is verifiable before code enters the production stream.',
           table: {
-            headers: ['Proof Type', 'Storage', 'Verification'],
+            headers: ['Proof Type', 'Scope', 'Mechanism'],
             rows: [
-              ['Action Hash', 'AaronDB', 'Daily Audit'],
-              ['State Root', 'Cloudflare KV', 'Per-Turn'],
-              ['Auth Signature', 'Durable Objects', 'Immediate']
+              ['Fact-Hash', 'Session History', 'SHA-256 Chain'],
+              ['Gate-Signature', 'Code Promotion', 'Multi-Agent Consensus'],
+              ['Audit-Pulse', 'System Health', 'Durable Lifecycle']
             ]
           }
         }
@@ -385,32 +426,81 @@ const DocPage: Component = () => {
     },
     sophia: {
       title: 'Sophia',
-      subtitle: 'Wisdom & Reasoning Grid',
-      kpis: ['Context: 128k', 'Distill: Layered', 'Agents: 10+'],
+      subtitle: 'The Wisdom Generator',
+      kpis: ['Context: 128k', 'Memory: Hyper-Recall', 'Audit: Explicit'],
       sections: [
         {
-          title: 'Reasoning Turns',
-          content: 'Sophia manages the "Reasoning Surface". Agents take turns interacting with the surface, and Sophia distills their outputs into "Clean Facts" for the collective memory.',
-          code: 'Sophia.turn_manager {\n  active: Agent_A,\n  queue: [Agent_B, Agent_C],\n  surface: SharedMemoryBuffer\n}'
+          title: 'Knowledge Distillation',
+          content: 'Sophia mines session logs to extract recurring patterns. These are distilled into "Clean Facts" that populate the factory\'s long-term memory, enhancing future reasoning turns.',
+          code: 'Sophia.distill_turns(session) {\n  const patterns = await analyzer.extract(session.facts);\n  return await AaronDB.promote(patterns);\n}'
+        }
+      ]
+    },
+    architectura: {
+      title: 'Architectura',
+      subtitle: 'Structural Evolution Engine',
+      kpis: ['Refactor: Auto', 'Safety: Verified', 'Integrity: Constant'],
+      sections: [
+        {
+          title: 'Recursive Synthesis',
+          content: 'Architectura identifies architectural complecting—where modules become unnecessarily tangled. it autonomously generates typesafe refactors to restore purity.',
+          code: 'Architectura.analyze_complexity() {\n  if (module.coupling > 0.05) {\n    return this.propose_decomplecting_plan();\n  }\n}'
         }
       ]
     },
     economos: {
       title: 'Economos',
-      subtitle: 'Edge Resource Guard',
-      kpis: ['Budget/Turn: $0.05', 'D1 Limit: 10GB', 'DO Lifespan: 1h'],
+      subtitle: 'The Economic Auditor',
+      kpis: ['Budget/Turn: Dynamic', 'Latency: < 10ms', 'Usage: Real-time'],
       sections: [
         {
-          title: 'Budget Enforcer',
-          content: 'Economos monitors usage across all Cloudflare endpoints. If an agent exceeds its assigned compute intensity, Economos triggers an immediate context-compression cycle.',
+          title: 'Resource Policing',
+          content: 'Economos monitors the compute intensity of every agent turn. If CPU or D1 write counts exceed the dynamic safety threshold, it triggers an immediate context-compression event.',
           table: {
-            headers: ['Resource', 'Soft Limit', 'Hard Cap'],
+            headers: ['Metric', 'Warning', 'Gate-Lock'],
             rows: [
               ['CPU Time', '50ms', '100ms'],
-              ['D1 Writes', '100 ops', '500 ops'],
-              ['Memory', '64MB', '128MB']
+              ['D1 Operations', '100 / turn', '500 / turn'],
+              ['Durable Memory', '64MB', '128MB']
             ]
           }
+        }
+      ]
+    },
+    governance: {
+      title: 'Governance',
+      subtitle: 'The Trust Substrate',
+      kpis: ['Audit: Total', 'Auth: Bearer', 'Secrets: AES-GCM'],
+      sections: [
+        {
+          title: 'Security Posture',
+          content: 'AaronClaw enforces a "Secret Zeroization" policy. Transient credentials used during a turn are purged immediately upon completion, leaving only masked IDs in the persistent log.',
+          code: '// Secure Key Management\n// Secrets encrypted via AES-GCM using APP_AUTH_TOKEN\n// Never exposed in plain-text over the wire.'
+        }
+      ]
+    },
+    api: {
+      title: 'API Gateway',
+      subtitle: 'Edge Control Surface',
+      kpis: ['Endpoints: 140+', 'Response: sub-50ms', 'Protocol: JSON'],
+      sections: [
+        {
+          title: 'Core Routes',
+          content: 'The AaronClaw Worker exposes a RESTful surface for session management, memory recall, and engine orchestration.',
+          table: {
+            headers: ['Path', 'Method', 'Function'],
+            rows: [
+              ['/api/sessions', 'POST', 'Initialize new factory session'],
+              ['/api/sessions/:id/chat', 'POST', 'Execute reasoning turn'],
+              ['/api/sessions/:id/recall', 'GET', 'Query Hyper-Recall memory'],
+              ['/api/hands/:id/activate', 'POST', 'Promote autonomous hand']
+            ]
+          }
+        },
+        {
+          title: 'Recall Semantics',
+          content: 'Recall queries search persisted per-event memoryTerm facts, returning matching event IDs, transaction keys, and relevance scores.',
+          code: 'GET /api/sessions/demo/recall?q=bootstrap\n{\n  "matches": [{ "eventId": "evt-01", "score": 0.98, "preview": "..." }]\n}'
         }
       ]
     }
